@@ -24,6 +24,7 @@ using Yoti.Auth.DocScan.Session.Retrieve.Configuration.Capture.FaceCapture;
 using Yoti.Auth.DocScan.Session.Retrieve.Configuration.Capture.Liveness;
 using Yoti.Auth.DocScan.Session.Retrieve.CreateFaceCaptureResourceResponse;
 using Yoti.Auth.DocScan.Session.Retrieve.Resource;
+using Yoti.Auth.DocScan.Session.Retrieve.TrackedDevices;
 using Yoti.Auth.DocScan.Support;
 using Yoti.Auth.Exceptions;
 using Yoti.Auth.Tests.Common;
@@ -837,6 +838,207 @@ namespace Yoti.Auth.Tests.DocScan
             Assert.AreEqual(mediaId, result.AdvancedIdentityProfile.Report["media"]["id"].Value<string>());
         }
 
+
+        private const string _trackedDevicesJson = @"[
+  {
+    ""event"": ""CONFIG_FIRST_LOADED"",
+    ""created"": ""2021-06-11T11:39:24Z"",
+    ""device"": {
+      ""ip_address"": ""123.123.123.123"",
+      ""ip_iso_country_code"": ""GBR"",
+      ""manufacture_name"": ""Apple"",
+      ""model_name"": ""IphoneX"",
+      ""os_name"": ""MacOs"",
+      ""os_version"": ""10.13.14"",
+      ""browser_name"": ""Chrome"",
+      ""browser_version"": ""72.0.3626.119"",
+      ""locale"": ""en-GB"",
+      ""client_version"": ""2.12.0""
+    }
+  },
+  {
+    ""event"": ""RESOURCE_CREATED"",
+    ""resource_id"": ""3fa85f64-5717-4562-b3fc-2c963f66afa6"",
+    ""created"": ""2021-06-11T11:40:30Z"",
+    ""device"": {
+      ""ip_address"": ""123.123.123.124"",
+      ""manufacture_name"": ""Samsung""
+    }
+  },
+  {
+    ""event"": ""CLIENT_SESSION_TOKEN_DELETED"",
+    ""created"": ""2021-06-11T11:41:00Z"",
+    ""device"": {}
+  }
+]";
+
+        [TestMethod]
+        public void GetTrackedDevicesShouldReturnAllDeviceEvents()
+        {
+            DocScanClient docScanClient = SetupDocScanClientWithJson(_trackedDevicesJson, out _);
+
+            List<TrackedDeviceResponse> trackedDevices = docScanClient.GetTrackedDevices(_someSessionId);
+
+            Assert.AreEqual(3, trackedDevices.Count);
+
+            TrackedDeviceResponse configLoaded = trackedDevices[0];
+            Assert.AreEqual("CONFIG_FIRST_LOADED", configLoaded.Event);
+            Assert.IsNull(configLoaded.ResourceId);
+            Assert.AreEqual(new DateTime(2021, 6, 11, 11, 39, 24, DateTimeKind.Utc), configLoaded.Created);
+            Assert.AreEqual("123.123.123.123", configLoaded.Device.IpAddress);
+            Assert.AreEqual("GBR", configLoaded.Device.IpIsoCountryCode);
+            Assert.AreEqual("Apple", configLoaded.Device.ManufactureName);
+            Assert.AreEqual("IphoneX", configLoaded.Device.ModelName);
+            Assert.AreEqual("MacOs", configLoaded.Device.OsName);
+            Assert.AreEqual("10.13.14", configLoaded.Device.OsVersion);
+            Assert.AreEqual("Chrome", configLoaded.Device.BrowserName);
+            Assert.AreEqual("72.0.3626.119", configLoaded.Device.BrowserVersion);
+            Assert.AreEqual("en-GB", configLoaded.Device.Locale);
+            Assert.AreEqual("2.12.0", configLoaded.Device.ClientVersion);
+
+            TrackedDeviceResponse resourceCreated = trackedDevices[1];
+            Assert.AreEqual("RESOURCE_CREATED", resourceCreated.Event);
+            Assert.AreEqual("3fa85f64-5717-4562-b3fc-2c963f66afa6", resourceCreated.ResourceId);
+            Assert.AreEqual(new DateTime(2021, 6, 11, 11, 40, 30, DateTimeKind.Utc), resourceCreated.Created);
+            Assert.AreEqual("123.123.123.124", resourceCreated.Device.IpAddress);
+            Assert.AreEqual("Samsung", resourceCreated.Device.ManufactureName);
+            Assert.IsNull(resourceCreated.Device.IpIsoCountryCode);
+            Assert.IsNull(resourceCreated.Device.ModelName);
+
+            TrackedDeviceResponse tokenDeleted = trackedDevices[2];
+            Assert.AreEqual("CLIENT_SESSION_TOKEN_DELETED", tokenDeleted.Event);
+            Assert.IsNotNull(tokenDeleted.Device);
+            Assert.IsNull(tokenDeleted.Device.IpAddress);
+        }
+
+        [TestMethod]
+        public async Task GetTrackedDevicesAsyncShouldReturnAllDeviceEvents()
+        {
+            DocScanClient docScanClient = SetupDocScanClientWithJson(_trackedDevicesJson, out _);
+
+            List<TrackedDeviceResponse> trackedDevices = await docScanClient.GetTrackedDevicesAsync(_someSessionId);
+
+            Assert.AreEqual(3, trackedDevices.Count);
+            Assert.AreEqual("RESOURCE_CREATED", trackedDevices[1].Event);
+        }
+
+        [TestMethod]
+        public void GetTrackedDevicesShouldReturnEmptyListWhenNoDevicesAreTracked()
+        {
+            DocScanClient docScanClient = SetupDocScanClientWithJson("[]", out _);
+
+            List<TrackedDeviceResponse> trackedDevices = docScanClient.GetTrackedDevices(_someSessionId);
+
+            Assert.IsNotNull(trackedDevices);
+            Assert.AreEqual(0, trackedDevices.Count);
+        }
+
+        [TestMethod]
+        public void GetTrackedDevicesShouldSendGetRequestWithoutBodyToTrackedDevicesPath()
+        {
+            DocScanClient docScanClient = SetupDocScanClientWithJson("[]", out Mock<HttpMessageHandler> handlerMock);
+
+            docScanClient.GetTrackedDevices(_someSessionId);
+
+            handlerMock.Protected().Verify(
+                "SendAsync",
+                Times.Once(),
+                ItExpr.Is<HttpRequestMessage>(req =>
+                    req.Method == HttpMethod.Get
+                    && req.RequestUri.AbsolutePath.EndsWith($"/sessions/{_someSessionId}/tracked-devices")
+                    && req.Content == null),
+                ItExpr.IsAny<System.Threading.CancellationToken>());
+        }
+
+        [TestMethod]
+        [DataRow(HttpStatusCode.BadRequest)]
+        [DataRow(HttpStatusCode.Unauthorized)]
+        [DataRow(HttpStatusCode.InternalServerError)]
+        [DataRow(HttpStatusCode.RequestTimeout)]
+        [DataRow(HttpStatusCode.NotFound)]
+        [DataRow(HttpStatusCode.Forbidden)]
+        public void GetTrackedDevicesShouldThrowForNonSuccessStatusCode(HttpStatusCode httpStatusCode)
+        {
+            DocScanClient docScanClient = SetupDocScanClientResponse(httpStatusCode);
+
+            var aggregateException = Assert.ThrowsExactly<AggregateException>(() =>
+            {
+                docScanClient.GetTrackedDevices(_someSessionId);
+            });
+
+            Assert.IsTrue(TestTools.Exceptions.IsExceptionInAggregateException<DocScanException>(aggregateException));
+        }
+
+        [TestMethod]
+        public void DeleteTrackedDevicesShouldSucceedForNoContentResponse()
+        {
+            var noContentResponse = new HttpResponseMessage(HttpStatusCode.NoContent);
+            Mock<HttpMessageHandler> handlerMock = Http.SetupMockMessageHandler(noContentResponse);
+            var docScanClient = new DocScanClient(_sdkId, _keyPair, new HttpClient(handlerMock.Object));
+
+            docScanClient.DeleteTrackedDevices(_someSessionId);
+
+            handlerMock.Protected().Verify(
+                "SendAsync",
+                Times.Once(),
+                ItExpr.Is<HttpRequestMessage>(req =>
+                    req.Method == HttpMethod.Delete
+                    && req.RequestUri.AbsolutePath.EndsWith($"/sessions/{_someSessionId}/tracked-devices")
+                    && req.Content == null),
+                ItExpr.IsAny<System.Threading.CancellationToken>());
+        }
+
+        [TestMethod]
+        public async Task DeleteTrackedDevicesAsyncShouldSucceedForNoContentResponse()
+        {
+            DocScanClient docScanClient = SetupDocScanClientResponse(HttpStatusCode.NoContent);
+
+            await docScanClient.DeleteTrackedDevicesAsync(_someSessionId);
+        }
+
+        [TestMethod]
+        [DataRow(HttpStatusCode.BadRequest)]
+        [DataRow(HttpStatusCode.Unauthorized)]
+        [DataRow(HttpStatusCode.InternalServerError)]
+        [DataRow(HttpStatusCode.RequestTimeout)]
+        [DataRow(HttpStatusCode.NotFound)]
+        [DataRow(HttpStatusCode.Forbidden)]
+        public void DeleteTrackedDevicesShouldThrowForNonSuccessStatusCode(HttpStatusCode httpStatusCode)
+        {
+            DocScanClient docScanClient = SetupDocScanClientResponse(httpStatusCode);
+
+            var aggregateException = Assert.ThrowsExactly<AggregateException>(() =>
+            {
+                docScanClient.DeleteTrackedDevices(_someSessionId);
+            });
+
+            Assert.IsTrue(TestTools.Exceptions.IsExceptionInAggregateException<DocScanException>(aggregateException));
+        }
+
+        [TestMethod]
+        [DataRow(HttpStatusCode.BadRequest)]
+        [DataRow(HttpStatusCode.Unauthorized)]
+        [DataRow(HttpStatusCode.NotFound)]
+        public async Task DeleteTrackedDevicesAsyncShouldThrowForNonSuccessStatusCode(HttpStatusCode httpStatusCode)
+        {
+            DocScanClient docScanClient = SetupDocScanClientResponse(httpStatusCode);
+
+            await Assert.ThrowsExactlyAsync<DocScanException>(async () =>
+            {
+                await docScanClient.DeleteTrackedDevicesAsync(_someSessionId);
+            });
+        }
+
+        private DocScanClient SetupDocScanClientWithJson(string json, out Mock<HttpMessageHandler> handlerMock)
+        {
+            var successResponse = new HttpResponseMessage
+            {
+                StatusCode = HttpStatusCode.OK,
+                Content = new StringContent(json),
+            };
+            handlerMock = Http.SetupMockMessageHandler(successResponse);
+            return new DocScanClient(_sdkId, _keyPair, new HttpClient(handlerMock.Object));
+        }
 
         private DocScanClient SetupDocScanClient(dynamic responseContent)
         {

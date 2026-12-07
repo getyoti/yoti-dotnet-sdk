@@ -294,6 +294,56 @@ namespace Yoti.Auth.Tests.DocScan
         }
 
         [TestMethod]
+        public async Task GetTrackedDevicesShouldThrowExceptionForNullAuthStrategy()
+        {
+            var exception = await Assert.ThrowsExactlyAsync<ArgumentNullException>(async () =>
+            {
+                await _docScanService.GetTrackedDevices(null, _someSessionId);
+            });
+
+            Assert.IsTrue(exception.Message.Contains("authStrategy"));
+        }
+
+        [TestMethod]
+        [DataRow(null)]
+        [DataRow("")]
+        [DataRow(" ")]
+        public async Task GetTrackedDevicesShouldThrowExceptionWhenSessionIdIsNullEmptyOrWhitespace(string sessionId)
+        {
+            var exception = await Assert.ThrowsExactlyAsync<InvalidOperationException>(async () =>
+            {
+                await _docScanService.GetTrackedDevices(_authStrategy, sessionId);
+            });
+
+            Assert.IsTrue(exception.Message.Contains(nameof(sessionId)));
+        }
+
+        [TestMethod]
+        public async Task DeleteTrackedDevicesShouldThrowExceptionForNullAuthStrategy()
+        {
+            var exception = await Assert.ThrowsExactlyAsync<ArgumentNullException>(async () =>
+            {
+                await _docScanService.DeleteTrackedDevices(null, _someSessionId);
+            });
+
+            Assert.IsTrue(exception.Message.Contains("authStrategy"));
+        }
+
+        [TestMethod]
+        [DataRow(null)]
+        [DataRow("")]
+        [DataRow(" ")]
+        public async Task DeleteTrackedDevicesShouldThrowExceptionWhenSessionIdIsNullEmptyOrWhitespace(string sessionId)
+        {
+            var exception = await Assert.ThrowsExactlyAsync<InvalidOperationException>(async () =>
+            {
+                await _docScanService.DeleteTrackedDevices(_authStrategy, sessionId);
+            });
+
+            Assert.IsTrue(exception.Message.Contains(nameof(sessionId)));
+        }
+
+        [TestMethod]
         public async Task CreateSessionShouldIncludeAuthIdHeaderAndQueryParamWhenAuthStrategyHasSdkId()
         {
             HttpRequestMessage capturedRequest = null;

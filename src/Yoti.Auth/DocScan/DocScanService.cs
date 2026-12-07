@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Net.Http;
 using System.Text;
 using System.Threading.Tasks;
@@ -9,6 +10,7 @@ using Yoti.Auth.DocScan.Session.Create.FaceCapture;
 using Yoti.Auth.DocScan.Session.Retrieve;
 using Yoti.Auth.DocScan.Session.Retrieve.Configuration;
 using Yoti.Auth.DocScan.Session.Retrieve.CreateFaceCaptureResourceResponse;
+using Yoti.Auth.DocScan.Session.Retrieve.TrackedDevices;
 using Yoti.Auth.DocScan.Support;
 using Yoti.Auth.Exceptions;
 using Yoti.Auth.Web;
@@ -304,6 +306,56 @@ namespace Yoti.Auth.DocScan
             }
         }
 
+        public async Task<List<TrackedDeviceResponse>> GetTrackedDevices(IAuthStrategy authStrategy, string sessionId)
+        {
+            Validation.NotNull(authStrategy, nameof(authStrategy));
+            Validation.NotNullOrWhiteSpace(sessionId, nameof(sessionId));
+
+            string trackedDevicesPath = TrackedDevicesEndpoint(sessionId);
+            _logger.Info($"Fetching tracked devices from '{trackedDevicesPath.Replace("\r", "").Replace("\n", "")}'");
+
+            var builder = GetRequestBuilder()
+                .WithAuthStrategy(authStrategy)
+                .WithHttpMethod(HttpMethod.Get)
+                .WithBaseUri(ApiUri)
+                .WithEndpoint(trackedDevicesPath);
+
+            builder = builder.WithSdkId(authStrategy, "sdkId");
+
+            using (HttpResponseMessage response = await builder.Build().Execute(_httpClient).ConfigureAwait(false))
+            {
+                if (!response.IsSuccessStatusCode)
+                    Response.CreateYotiExceptionFromStatusCode<DocScanException>(response);
+
+                var responseObject = await response.Content.ReadAsStringAsync();
+                return await Task.Factory.StartNew(() =>
+                    JsonConvert.DeserializeObject<List<TrackedDeviceResponse>>(responseObject) ?? new List<TrackedDeviceResponse>());
+            }
+        }
+
+        public async Task DeleteTrackedDevices(IAuthStrategy authStrategy, string sessionId)
+        {
+            Validation.NotNull(authStrategy, nameof(authStrategy));
+            Validation.NotNullOrWhiteSpace(sessionId, nameof(sessionId));
+
+            string trackedDevicesPath = TrackedDevicesEndpoint(sessionId);
+            _logger.Info($"Deleting tracked devices at '{trackedDevicesPath.Replace("\r", "").Replace("\n", "")}'");
+
+            var builder = GetRequestBuilder()
+                .WithAuthStrategy(authStrategy)
+                .WithHttpMethod(HttpMethod.Delete)
+                .WithBaseUri(ApiUri)
+                .WithEndpoint(trackedDevicesPath);
+
+            builder = builder.WithSdkId(authStrategy, "sdkId");
+
+            using (HttpResponseMessage response = await builder.Build().Execute(_httpClient).ConfigureAwait(false))
+            {
+                if (!response.IsSuccessStatusCode)
+                    Response.CreateYotiExceptionFromStatusCode<DocScanException>(response);
+            }
+        }
+
         private static Uri GetApiUri()
         {
             string envUrl = Environment.GetEnvironmentVariable("YOTI_DOC_SCAN_API_URL");
@@ -317,6 +369,8 @@ namespace Yoti.Auth.DocScan
         private static string MediaEndpoint(string sessionId, string mediaId) => $"sessions/{sessionId}/media/{mediaId}/content";
 
         private static string SessionOverviewPdfEndpoint(string sessionId) => $"sessions/{sessionId}/pdf";
+
+        private static string TrackedDevicesEndpoint(string sessionId) => $"sessions/{sessionId}/tracked-devices";
 
         private static JsonSerializerSettings YotiDefaultJsonSettings => new JsonSerializerSettings { NullValueHandling = NullValueHandling.Ignore };
     }
