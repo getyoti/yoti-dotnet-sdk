@@ -845,7 +845,6 @@ namespace Yoti.Auth.Tests.DocScan
     ""created"": ""2021-06-11T11:39:24Z"",
     ""device"": {
       ""ip_address"": ""123.123.123.123"",
-      ""ip_iso_country_code"": ""GBR"",
       ""manufacture_name"": ""Apple"",
       ""model_name"": ""IphoneX"",
       ""os_name"": ""MacOs"",
@@ -886,7 +885,6 @@ namespace Yoti.Auth.Tests.DocScan
             Assert.IsNull(configLoaded.ResourceId);
             Assert.AreEqual(new DateTime(2021, 6, 11, 11, 39, 24, DateTimeKind.Utc), configLoaded.Created);
             Assert.AreEqual("123.123.123.123", configLoaded.Device.IpAddress);
-            Assert.AreEqual("GBR", configLoaded.Device.IpIsoCountryCode);
             Assert.AreEqual("Apple", configLoaded.Device.ManufactureName);
             Assert.AreEqual("IphoneX", configLoaded.Device.ModelName);
             Assert.AreEqual("MacOs", configLoaded.Device.OsName);
@@ -902,13 +900,30 @@ namespace Yoti.Auth.Tests.DocScan
             Assert.AreEqual(new DateTime(2021, 6, 11, 11, 40, 30, DateTimeKind.Utc), resourceCreated.Created);
             Assert.AreEqual("123.123.123.124", resourceCreated.Device.IpAddress);
             Assert.AreEqual("Samsung", resourceCreated.Device.ManufactureName);
-            Assert.IsNull(resourceCreated.Device.IpIsoCountryCode);
             Assert.IsNull(resourceCreated.Device.ModelName);
 
             TrackedDeviceResponse tokenDeleted = trackedDevices[2];
             Assert.AreEqual("CLIENT_SESSION_TOKEN_DELETED", tokenDeleted.Event);
             Assert.IsNotNull(tokenDeleted.Device);
             Assert.IsNull(tokenDeleted.Device.IpAddress);
+        }
+
+        [TestMethod]
+        public void GetTrackedDevicesShouldIgnoreIpIsoCountryCodeIfStillReturned()
+        {
+            // Core no longer returns ip_iso_country_code (CO-2292); an older response that still has it must parse fine
+            string json = @"[{
+                ""event"": ""CONFIG_FIRST_LOADED"",
+                ""created"": ""2021-06-11T11:39:24Z"",
+                ""device"": { ""ip_address"": ""123.123.123.123"", ""ip_iso_country_code"": ""GBR"", ""locale"": ""en-GB"" }
+            }]";
+            DocScanClient docScanClient = SetupDocScanClientWithJson(json, out _);
+
+            List<TrackedDeviceResponse> trackedDevices = docScanClient.GetTrackedDevices(_someSessionId);
+
+            Assert.AreEqual(1, trackedDevices.Count);
+            Assert.AreEqual("123.123.123.123", trackedDevices[0].Device.IpAddress);
+            Assert.AreEqual("en-GB", trackedDevices[0].Device.Locale);
         }
 
         [TestMethod]
