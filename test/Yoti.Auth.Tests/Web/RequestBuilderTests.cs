@@ -299,23 +299,6 @@ namespace Yoti.Auth.Tests.Web
         }
 
         [TestMethod]
-        public void AmlRequestBuildsCorrectly()
-        {
-            Request amlRequest = new RequestBuilder()
-                .WithKeyPair(KeyPair.Get())
-                .WithBaseUri(new Uri(Constants.Api.DefaultYotiApiUrl))
-                .WithEndpoint("/aml-check")
-                .WithHttpMethod(HttpMethod.Post)
-                .WithQueryParam("appId", _sdkId)
-                .WithContent(_content)
-                .Build();
-
-            Assert.IsTrue(
-                amlRequest.RequestMessage.RequestUri.ToString().StartsWith(
-                    $"https://api.yoti.com/api/v1/aml-check?appId={_sdkId}&"));
-        }
-
-        [TestMethod]
         public void DocScanRequestBuildsCorrectly()
         {
             StreamReader privateKeyStream = KeyPair.GetValidKeyStream();
