@@ -11,9 +11,6 @@ namespace Yoti.Auth.DocScan.Session.Retrieve.TrackedDevices
         [JsonProperty(PropertyName = "ip_address")]
         public string IpAddress { get; private set; }
 
-        [JsonProperty(PropertyName = "ip_iso_country_code")]
-        public string IpIsoCountryCode { get; private set; }
-
         [JsonProperty(PropertyName = "manufacture_name")]
         public string ManufactureName { get; private set; }
 
