@@ -63,6 +63,18 @@ namespace Yoti.Auth.DocScan.Session.Retrieve
         public IdentityProfilePreviewResponse AdvancedIdentityProfilePreviewResponse { get; internal set; }
 
         /// <summary>
+        /// The official organisation name from the Yoti Hub
+        /// </summary>
+        [JsonProperty(PropertyName = "organisation_name")]
+        public string OrganisationName { get; internal set; }
+
+        /// <summary>
+        /// The company profile that was set when the session was created. Can be null.
+        /// </summary>
+        [JsonProperty(PropertyName = "company_profile")]
+        public CompanyProfileResponse CompanyProfile { get; internal set; }
+
+        /// <summary>
         /// Returns the resources used by the check with the given check id
         /// </summary>
         /// <param name="checkId">The id of the check to find resources for</param>

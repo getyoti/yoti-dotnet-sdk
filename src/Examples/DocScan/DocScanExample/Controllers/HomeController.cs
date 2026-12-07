@@ -45,6 +45,12 @@ namespace DocScanExample.Controllers
                 .WithClientSessionTokenTtl(600)
                 .WithResourcesTtl(90400)
                 .WithUserTrackingId("some-user-tracking-id")
+                //Company name shown to the user (e.g. on the session PDFs)
+                .WithCompanyProfile(
+                    new CompanyProfileBuilder()
+                    .WithCompanyName("Yoti Example Company Ltd")
+                    .Build()
+                )
                 //Add Checks (using builders)
                 .WithRequestedCheck(
                   new RequestedDocumentAuthenticityCheckBuilder()
