@@ -157,6 +157,55 @@ namespace Yoti.Auth.Tests.DocScan
         }
 
         [TestMethod]
+        public void CreateSessionShouldSendCompanyProfileAtTopLevelOfRequestBody()
+        {
+            Mock<HttpMessageHandler> handlerMock = SetupCreateSessionHandlerMock();
+            DocScanClient docScanClient = new DocScanClient(_sdkId, _keyPair, new HttpClient(handlerMock.Object));
+
+            SessionSpecification sessionSpec = new SessionSpecificationBuilder()
+                .WithCompanyProfile(new CompanyProfileBuilder().WithCompanyName("Acme Ltd.").Build())
+                .Build();
+
+            docScanClient.CreateSession(sessionSpec);
+
+            handlerMock.Protected().Verify(
+                "SendAsync",
+                Times.Once(),
+                ItExpr.Is<HttpRequestMessage>(req =>
+                    req.Method == HttpMethod.Post
+                    && Newtonsoft.Json.Linq.JObject.Parse(req.Content.ReadAsStringAsync().Result)["company_profile"]
+                        .ToString(Formatting.None) == "{\"company_name\":\"Acme Ltd.\"}"),
+                ItExpr.IsAny<System.Threading.CancellationToken>());
+        }
+
+        [TestMethod]
+        public void CreateSessionShouldNotSendCompanyProfileWhenNotSet()
+        {
+            Mock<HttpMessageHandler> handlerMock = SetupCreateSessionHandlerMock();
+            DocScanClient docScanClient = new DocScanClient(_sdkId, _keyPair, new HttpClient(handlerMock.Object));
+
+            docScanClient.CreateSession(new SessionSpecificationBuilder().Build());
+
+            handlerMock.Protected().Verify(
+                "SendAsync",
+                Times.Once(),
+                ItExpr.Is<HttpRequestMessage>(req =>
+                    !req.Content.ReadAsStringAsync().Result.Contains("company_profile")),
+                ItExpr.IsAny<System.Threading.CancellationToken>());
+        }
+
+        private static Mock<HttpMessageHandler> SetupCreateSessionHandlerMock()
+        {
+            var successResponse = new HttpResponseMessage
+            {
+                StatusCode = HttpStatusCode.OK,
+                Content = new StringContent(JsonConvert.SerializeObject(new CreateSessionResult { SessionId = "some-session-id" })),
+            };
+
+            return Auth.Tests.Common.Http.SetupMockMessageHandler(successResponse);
+        }
+
+        [TestMethod]
         [DataRow(HttpStatusCode.BadRequest)]
         [DataRow(HttpStatusCode.Unauthorized)]
         [DataRow(HttpStatusCode.InternalServerError)]

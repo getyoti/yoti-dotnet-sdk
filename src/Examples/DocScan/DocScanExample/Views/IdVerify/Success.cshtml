@@ -55,7 +55,26 @@
         </div>
     </div>
 
-   
+    @* Company Profile: organisation_name and company_profile from GET /sessions/{id} (SDK-2822) *@
+    <div class="row">
+        <div class="col">
+            <h2>Company Profile</h2>
+            <table class="table table-striped">
+                <tbody>
+                    <tr>
+                        <td>Organisation Name</td>
+                        <td>@(string.IsNullOrEmpty(Model.OrganisationName) ? "-" : Model.OrganisationName)</td>
+                    </tr>
+                    <tr>
+                        <td>Company Name</td>
+                        <td>@(string.IsNullOrEmpty(Model.CompanyProfile?.CompanyName) ? "- (no company profile set)" : Model.CompanyProfile.CompanyName)</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+
 
     @if (Model.IdentityProfile != null && Model.IdentityProfile.FailureReason != null && Model.IdentityProfile.FailureReason.ReasonCode != null && Model.IdentityProfile.FailureReason.RequirementsNotMetDetails != null && Model.IdentityProfile.FailureReason.RequirementsNotMetDetails.Count > 0)
     {
