@@ -3,7 +3,6 @@ using System.IO;
 using System.Net.Http;
 using System.Threading.Tasks;
 using Org.BouncyCastle.Crypto;
-using Yoti.Auth.Aml;
 using Yoti.Auth.ShareUrl;
 
 namespace Yoti.Auth
@@ -81,28 +80,6 @@ namespace Yoti.Auth
         public async Task<ActivityDetails> GetActivityDetailsAsync(string encryptedToken)
         {
             return await _yotiClientEngine.GetActivityDetailsAsync(encryptedToken, _sdkId, _keyPair, ApiUri).ConfigureAwait(false);
-        }
-
-        /// <summary>
-        /// Request an <see cref="AmlResult"/> using an individual's name and address.
-        /// </summary>
-        /// <param name="amlProfile">An individual's name and address.</param>
-        /// <returns>The result of the AML check in the form of a <see cref="AmlResult"/>.</returns>
-        public AmlResult PerformAmlCheck(IAmlProfile amlProfile)
-        {
-            Task<AmlResult> task = Task.Run(async () => await PerformAmlCheckAsync(amlProfile).ConfigureAwait(false));
-
-            return task.Result;
-        }
-
-        /// <summary>
-        /// Asynchronously request a <see cref="AmlResult"/> using an individual's name and address.
-        /// </summary>
-        /// <param name="amlProfile">An individual's name and address.</param>
-        /// <returns>The result of the AML check in the form of a <see cref="AmlResult"/>.</returns>
-        public async Task<AmlResult> PerformAmlCheckAsync(IAmlProfile amlProfile)
-        {
-            return await _yotiClientEngine.PerformAmlCheckAsync(_sdkId, _keyPair, ApiUri, amlProfile).ConfigureAwait(false);
         }
 
         /// <summary>
