@@ -55,6 +55,35 @@ steps:
     restoreSolution: '$(solution)'
   displayName: Restore Solution
 
+# Fail the build on High/Critical advisories (direct or transitive) so that
+# regressions (e.g. a removed override pin) are caught before merge.
+- task: PowerShell@2
+  inputs:
+    targetType: 'inline'
+    pwsh: true
+    script: |
+      $json = dotnet list src/Yoti.Auth.sln package --vulnerable --include-transitive --format json
+      if ($LASTEXITCODE -ne 0) { Write-Error "dotnet list package failed"; exit 1 }
+      $report = $json | Out-String | ConvertFrom-Json
+      $blocking = @()
+      foreach ($project in $report.projects) {
+        foreach ($framework in @($project.frameworks)) {
+          foreach ($package in @($framework.topLevelPackages) + @($framework.transitivePackages)) {
+            foreach ($vuln in @($package.vulnerabilities)) {
+              if (-not $vuln) { continue }
+              $line = "$(Split-Path $project.path -Leaf) [$($framework.framework)] $($package.id) $($package.resolvedVersion): $($vuln.severity) $($vuln.advisoryurl)"
+              if ($vuln.severity -in @('High', 'Critical')) { $blocking += $line } else { Write-Warning $line }
+            }
+          }
+        }
+      }
+      if ($blocking.Count -gt 0) {
+        $blocking | Sort-Object -Unique | ForEach-Object { Write-Host "##[error]$_" }
+        exit 1
+      }
+      Write-Host "No High/Critical vulnerable packages found."
+  displayName: Check Vulnerable NuGet Packages
+
 - task: VSBuild@1
   inputs:
     solution: '$(solution)'
