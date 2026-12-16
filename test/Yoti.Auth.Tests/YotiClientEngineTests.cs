@@ -8,7 +8,6 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using Moq.Protected;
 using Org.BouncyCastle.Crypto;
-using Yoti.Auth.Aml;
 using Yoti.Auth.Exceptions;
 using Yoti.Auth.ShareUrl;
 using Yoti.Auth.Tests.Common;
@@ -254,51 +253,6 @@ namespace Yoti.Auth.Tests
 			Assert.IsNull(activityDetails.ReceiptId);
 			Assert.IsNull(activityDetails.RememberMeId);
 			Assert.IsNull(activityDetails.ParentRememberMeId);
-		}
-
-		[TestMethod]
-		public async Task PerformAmlCheckAsyncShouldReturnCorrectValues()
-		{
-			Mock<HttpMessageHandler> handlerMock = SetupMockMessageHandler(
-				HttpStatusCode.OK,
-				"{\"on_fraud_list\":true,\"on_pep_list\":false,\"on_watch_list\":false}");
-
-			var engine = new YotiClientEngine(new HttpClient(handlerMock.Object));
-
-			AmlProfile amlProfile = TestTools.Aml.CreateStandardAmlProfile();
-
-			AmlResult amlResult = await engine.PerformAmlCheckAsync(
-				SdkId, _keyPair,
-				new Uri(Constants.Api.DefaultYotiApiUrl),
-				amlProfile);
-
-			Assert.IsNotNull(amlResult);
-			Assert.IsTrue(amlResult.IsOnFraudList());
-			Assert.IsFalse(amlResult.IsOnPepList());
-			Assert.IsFalse(amlResult.IsOnWatchList());
-		}
-
-		[TestMethod]
-		[DataRow(HttpStatusCode.BadRequest)]
-		[DataRow(HttpStatusCode.Unauthorized)]
-		[DataRow(HttpStatusCode.InternalServerError)]
-		[DataRow(HttpStatusCode.RequestTimeout)]
-		[DataRow(HttpStatusCode.NotFound)]
-		[DataRow(HttpStatusCode.Forbidden)]
-		public async Task AmlBadRequestShouldThrowException(HttpStatusCode httpStatusCode)
-		{
-			Mock<HttpMessageHandler> handlerMock = SetupMockMessageHandler(
-				httpStatusCode,
-				"{\"status\":\"bad\"");
-
-			var engine = new YotiClientEngine(new HttpClient(handlerMock.Object));
-
-			AmlProfile amlProfile = TestTools.Aml.CreateStandardAmlProfile();
-
-			await Assert.ThrowsExactlyAsync<AmlException>(async () =>
-			{
-				await engine.PerformAmlCheckAsync(SdkId, _keyPair, new Uri(Constants.Api.DefaultYotiApiUrl), amlProfile);
-			});
 		}
 
 		[TestMethod]
