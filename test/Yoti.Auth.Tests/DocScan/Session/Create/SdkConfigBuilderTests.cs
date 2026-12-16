@@ -651,5 +651,27 @@ namespace Yoti.Auth.Tests.DocScan.Session.Create
             Assert.IsTrue(parsed.ContainsKey("primary_colour_dark_mode"));
             Assert.AreEqual(colour, parsed["primary_colour_dark_mode"].ToString());
         }
+
+        [TestMethod]
+        public void PreviousConstructorSignatureShouldStillExistForBinaryCompatibility()
+        {
+            var ctor = typeof(SdkConfig).GetConstructor(new[]
+            {
+                typeof(string), typeof(string), typeof(string), typeof(string), typeof(string),
+                typeof(string), typeof(string), typeof(string), typeof(string), typeof(bool?),
+                typeof(Dictionary<string, int>), typeof(bool?), typeof(List<string>), typeof(string)
+            });
+
+            Assert.IsNotNull(ctor);
+
+            var sdkConfig = (SdkConfig)ctor.Invoke(new object[]
+            {
+                null, null, null, null, null, null, null, null, null, null, null, null, null, "some-brand-id"
+            });
+
+            Assert.AreEqual("some-brand-id", sdkConfig.BrandId);
+            Assert.IsNull(sdkConfig.DarkMode);
+            Assert.IsNull(sdkConfig.PrimaryColourDarkMode);
+        }
     }
 }
