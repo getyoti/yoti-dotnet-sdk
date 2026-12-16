@@ -52,6 +52,12 @@ namespace Yoti.Auth.DocScan.Session.Create
         [JsonProperty(PropertyName = "brand_id")]
         public string BrandId { get; }
 
+        [JsonProperty(PropertyName = "dark_mode", NullValueHandling = NullValueHandling.Ignore)]
+        public string DarkMode { get; }
+
+        [JsonProperty(PropertyName = "primary_colour_dark_mode", NullValueHandling = NullValueHandling.Ignore)]
+        public string PrimaryColourDarkMode { get; }
+
         public SdkConfig(string allowedCaptureMethods,
                             string primaryColour,
                             string secondaryColour,
@@ -83,6 +89,29 @@ namespace Yoti.Auth.DocScan.Session.Create
                             bool? enforceHandoff,
                             List<string> suppressedScreens,
                             string brandId)
+            : this(allowedCaptureMethods, primaryColour, secondaryColour, fontColour, locale,
+                   presetIssuingCountry, successUrl, errorUrl, privacyPolicyUrl, allowHandoff,
+                   idDocumentTextDataExtractionRetriesConfig, enforceHandoff, suppressedScreens, brandId,
+                   darkMode: null, primaryColourDarkMode: null)
+        {
+        }
+
+        public SdkConfig(string allowedCaptureMethods,
+                            string primaryColour,
+                            string secondaryColour,
+                            string fontColour,
+                            string locale,
+                            string presetIssuingCountry,
+                            string successUrl,
+                            string errorUrl,
+                            string privacyPolicyUrl,
+                            bool? allowHandoff,
+                            Dictionary<string, int> idDocumentTextDataExtractionRetriesConfig,
+                            bool? enforceHandoff,
+                            List<string> suppressedScreens,
+                            string brandId,
+                            string darkMode,
+                            string primaryColourDarkMode)
         {
             AllowedCaptureMethods = allowedCaptureMethods;
             PrimaryColour = primaryColour;
@@ -97,6 +126,8 @@ namespace Yoti.Auth.DocScan.Session.Create
             EnforceHandoff = enforceHandoff;
             SuppressedScreens = suppressedScreens;
             BrandId = brandId;
+            DarkMode = darkMode;
+            PrimaryColourDarkMode = primaryColourDarkMode;
 
             if (idDocumentTextDataExtractionRetriesConfig != null)
             {
