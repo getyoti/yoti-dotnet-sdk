@@ -1,4 +1,5 @@
 ﻿@using Yoti.Auth.DocScan.Session.Retrieve.Resource;
+@using Yoti.Auth.DocScan.Session.Retrieve.TrackedDevices;
 @model Yoti.Auth.DocScan.Session.Retrieve.GetSessionResult
 
 @{
@@ -986,4 +987,105 @@
         }
 
     }
+
+    @* Tracked Devices: device metadata from GET /sessions/{id}/tracked-devices (SDK-2475) *@
+    <div class="row pt-4">
+        <div class="col">
+            <h2>Tracked Devices</h2>
+
+            @if (TempData["trackedDevicesDeleted"] != null)
+            {
+                <div class="alert alert-success" role="alert">
+                    Delete request was accepted. The API deletes the data in the background,
+                    so the devices can still show for a short time. Refresh the page to check again.
+                </div>
+            }
+            @if (TempData["trackedDevicesDeleteError"] != null)
+            {
+                <div class="alert alert-danger" role="alert">
+                    Failed to delete tracked devices: @TempData["trackedDevicesDeleteError"]
+                </div>
+            }
+
+            @if (ViewBag.TrackedDevicesError != null)
+            {
+                <div class="alert alert-danger" role="alert">
+                    Failed to retrieve tracked devices: @ViewBag.TrackedDevicesError
+                </div>
+            }
+            else
+            {
+                var trackedDevices = ViewBag.TrackedDevices as List<TrackedDeviceResponse>;
+
+                <p>Total events: <strong>@(trackedDevices?.Count ?? 0)</strong></p>
+
+                <form method="post" asp-controller="IdVerify" asp-action="DeleteTrackedDevices" class="mb-3">
+                    <input type="hidden" name="sessionId" value="@Model.SessionId" />
+                    <button type="submit" class="btn btn-danger">Delete Tracked Devices</button>
+                </form>
+
+                @if (trackedDevices != null)
+                {
+                    for (int i = 0; i < trackedDevices.Count; i++)
+                    {
+                        var trackedDevice = trackedDevices[i];
+                        <h3>Event @(i + 1)</h3>
+                        <table class="table table-striped table-light">
+                            <tbody>
+                                <tr>
+                                    <td>Event</td>
+                                    <td>@trackedDevice.Event</td>
+                                </tr>
+                                <tr>
+                                    <td>Created</td>
+                                    <td>@trackedDevice.Created.ToString("o")</td>
+                                </tr>
+                                @if (!string.IsNullOrEmpty(trackedDevice.ResourceId))
+                                {
+                                    <tr>
+                                        <td>Resource ID</td>
+                                        <td>@trackedDevice.ResourceId</td>
+                                    </tr>
+                                }
+                                @if (trackedDevice.Device != null)
+                                {
+                                    <tr>
+                                        <td>IP Address</td>
+                                        <td>@trackedDevice.Device.IpAddress</td>
+                                    </tr>
+                                    @if (!string.IsNullOrEmpty(trackedDevice.Device.IpIsoCountryCode))
+                                    {
+                                        <tr>
+                                            <td>IP ISO Country Code</td>
+                                            <td>@trackedDevice.Device.IpIsoCountryCode</td>
+                                        </tr>
+                                    }
+                                    <tr>
+                                        <td>Manufacturer / Model</td>
+                                        <td>@trackedDevice.Device.ManufactureName @trackedDevice.Device.ModelName</td>
+                                    </tr>
+                                    <tr>
+                                        <td>OS</td>
+                                        <td>@trackedDevice.Device.OsName @trackedDevice.Device.OsVersion</td>
+                                    </tr>
+                                    <tr>
+                                        <td>Browser</td>
+                                        <td>@trackedDevice.Device.BrowserName @trackedDevice.Device.BrowserVersion</td>
+                                    </tr>
+                                    <tr>
+                                        <td>Locale</td>
+                                        <td>@trackedDevice.Device.Locale</td>
+                                    </tr>
+                                    <tr>
+                                        <td>Client Version</td>
+                                        <td>@trackedDevice.Device.ClientVersion</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    }
+                }
+            }
+        </div>
+    </div>
 </div>

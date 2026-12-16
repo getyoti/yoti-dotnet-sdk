@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Net.Http;
 using System.Threading.Tasks;
@@ -8,6 +9,7 @@ using Yoti.Auth.DocScan.Session.Create.FaceCapture;
 using Yoti.Auth.DocScan.Session.Retrieve;
 using Yoti.Auth.DocScan.Session.Retrieve.Configuration;
 using Yoti.Auth.DocScan.Session.Retrieve.CreateFaceCaptureResourceResponse;
+using Yoti.Auth.DocScan.Session.Retrieve.TrackedDevices;
 using Yoti.Auth.DocScan.Support;
 using Yoti.Auth.Web;
 
@@ -289,6 +291,48 @@ namespace Yoti.Auth.DocScan
             _logger.Debug($"Creating session overview PDF for session '{sessionId}'");
 
             return await _docScanService.CreateSessionOverviewPdf(_authStrategy, sessionId, payload).ConfigureAwait(false);
+        }
+
+        /// <summary>
+        /// Retrieves the device events (device metadata) that were tracked during the session
+        /// </summary>
+        /// <param name="sessionId">The Session Id</param>
+        /// <returns>The list of <see cref="TrackedDeviceResponse"/></returns>
+        public List<TrackedDeviceResponse> GetTrackedDevices(string sessionId)
+        {
+            return GetTrackedDevicesAsync(sessionId).Result;
+        }
+
+        /// <summary>
+        /// Retrieves the device events (device metadata) that were tracked during the session
+        /// </summary>
+        /// <param name="sessionId">The Session Id</param>
+        /// <returns>The list of <see cref="TrackedDeviceResponse"/></returns>
+        public async Task<List<TrackedDeviceResponse>> GetTrackedDevicesAsync(string sessionId)
+        {
+            _logger.Debug($"Fetching tracked devices for session '{sessionId}'");
+
+            return await _docScanService.GetTrackedDevices(_authStrategy, sessionId).ConfigureAwait(false);
+        }
+
+        /// <summary>
+        /// Deletes the device events (device metadata) that were tracked during the session
+        /// </summary>
+        /// <param name="sessionId">The Session Id</param>
+        public void DeleteTrackedDevices(string sessionId)
+        {
+            DeleteTrackedDevicesAsync(sessionId).Wait();
+        }
+
+        /// <summary>
+        /// Deletes the device events (device metadata) that were tracked during the session
+        /// </summary>
+        /// <param name="sessionId">The Session Id</param>
+        public async Task DeleteTrackedDevicesAsync(string sessionId)
+        {
+            _logger.Debug($"Deleting tracked devices for session '{sessionId}'");
+
+            await _docScanService.DeleteTrackedDevices(_authStrategy, sessionId).ConfigureAwait(false);
         }
     }
 }
