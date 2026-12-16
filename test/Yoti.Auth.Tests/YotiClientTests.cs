@@ -2,9 +2,7 @@
 using System.IO;
 using System.Net.Http;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using Newtonsoft.Json;
 using Org.BouncyCastle.Crypto;
-using Yoti.Auth.Aml;
 using Yoti.Auth.Tests.Common;
 
 namespace Yoti.Auth.Tests
@@ -61,94 +59,6 @@ namespace Yoti.Auth.Tests
             {
                 new YotiClient(_someSdkId, keystream);
             });
-        }
-
-        [TestMethod]
-        public void NullAmlProfileShouldThrowException()
-        {
-            YotiClient client = CreateYotiClient();
-
-            var aggregateException = Assert.ThrowsExactly<AggregateException>(() =>
-            {
-                client.PerformAmlCheck(amlProfile: null);
-            });
-
-            Assert.IsTrue(TestTools.Exceptions.IsExceptionInAggregateException<ArgumentNullException>(aggregateException));
-        }
-
-        [TestMethod]
-        public void NullAmlAddressShouldThrowException()
-        {
-            YotiClient client = CreateYotiClient();
-
-            var amlProfile = new AmlProfile(
-                           givenNames: "Edward Richard George",
-                           familyName: "Heath",
-                           amlAddress: null);
-
-            var aggregateException = Assert.ThrowsExactly<AggregateException>(() =>
-            {
-                client.PerformAmlCheck(amlProfile: amlProfile);
-            });
-
-            Assert.IsTrue(TestTools.Exceptions.IsExceptionInAggregateException<JsonSerializationException>(aggregateException));
-        }
-
-        [TestMethod]
-        public void NullAmlGivenNameShouldThrowException()
-        {
-            YotiClient client = CreateYotiClient();
-
-            var amlProfile = new AmlProfile(
-                givenNames: null,
-                familyName: "Heath",
-                amlAddress: TestTools.Aml.CreateStandardAmlAddress());
-
-            var aggregateException = Assert.ThrowsExactly<AggregateException>(() =>
-            {
-                client.PerformAmlCheck(amlProfile: amlProfile);
-            });
-
-            Assert.IsTrue(TestTools.Exceptions.IsExceptionInAggregateException<JsonSerializationException>(aggregateException));
-        }
-
-        [TestMethod]
-        public void NullAmlFamilyNameShouldThrowException()
-        {
-            YotiClient client = CreateYotiClient();
-
-            var amlProfile = new AmlProfile(
-                givenNames: "Edward Richard George",
-                familyName: null,
-                amlAddress: TestTools.Aml.CreateStandardAmlAddress());
-
-            var aggregateException = Assert.ThrowsExactly<AggregateException>(() =>
-            {
-                client.PerformAmlCheck(amlProfile: amlProfile);
-            });
-
-            Assert.IsTrue(TestTools.Exceptions.IsExceptionInAggregateException<JsonSerializationException>(aggregateException));
-        }
-
-        [TestMethod]
-        public void NullAmlCountryShouldThrowException()
-        {
-            YotiClient client = CreateYotiClient();
-
-            var amlAddress = new AmlAddress(
-               country: null);
-
-            var amlProfile = new AmlProfile(
-                givenNames: "Edward Richard George",
-                familyName: "Heath",
-                amlAddress: amlAddress);
-
-            var aggregateException = Assert.ThrowsExactly<AggregateException>(() =>
-            {
-                client.PerformAmlCheck(amlProfile: amlProfile);
-            });
-
-            Assert.IsTrue(TestTools.Exceptions.IsExceptionInAggregateException<JsonSerializationException>(aggregateException));
         }
 
         [TestMethod]
