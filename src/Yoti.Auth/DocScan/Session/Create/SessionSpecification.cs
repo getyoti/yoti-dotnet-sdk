@@ -9,7 +9,7 @@ namespace Yoti.Auth.DocScan.Session.Create
 {
     public class SessionSpecification
     {
-        internal SessionSpecification(int? clientSessionTokenTtl, int? resourcesTtl, string userTrackingId, NotificationConfig notifications, List<BaseRequestedCheck> requestedChecks, List<BaseRequestedTask> requestedTasks, SdkConfig sdkConfig, List<RequiredDocument> requiredDocuments, bool? blockBiometricConsent, DateTimeOffset? sessionDeadline, object identityProfileRequirements, object subject, bool createIdentityProfilePreview, object advancedIdentityProfileRequirements, ResourceCreationContainer resources)
+        internal SessionSpecification(int? clientSessionTokenTtl, int? resourcesTtl, string userTrackingId, NotificationConfig notifications, List<BaseRequestedCheck> requestedChecks, List<BaseRequestedTask> requestedTasks, SdkConfig sdkConfig, List<RequiredDocument> requiredDocuments, bool? blockBiometricConsent, DateTimeOffset? sessionDeadline, object identityProfileRequirements, object subject, bool createIdentityProfilePreview, object advancedIdentityProfileRequirements, ResourceCreationContainer resources, CompanyProfile companyProfile = null)
         {
             ClientSessionTokenTtl = clientSessionTokenTtl;
             ResourcesTtl = resourcesTtl;
@@ -26,6 +26,7 @@ namespace Yoti.Auth.DocScan.Session.Create
             CreateIdentityProfilePreview = createIdentityProfilePreview;
             AdvancedIdentityProfileRequirements = advancedIdentityProfileRequirements;
             Resources = resources;
+            CompanyProfile = companyProfile;
         }
 
         [JsonProperty(PropertyName = "client_session_token_ttl")]
@@ -72,5 +73,8 @@ namespace Yoti.Auth.DocScan.Session.Create
 
         [JsonProperty(PropertyName = "resources")]
         public ResourceCreationContainer Resources { get; }
+
+        [JsonProperty(PropertyName = "company_profile")]
+        public CompanyProfile CompanyProfile { get; }
     }
 }

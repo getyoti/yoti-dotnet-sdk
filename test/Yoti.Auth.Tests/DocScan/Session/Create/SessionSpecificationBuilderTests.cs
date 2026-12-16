@@ -459,5 +459,31 @@ namespace Yoti.Auth.Tests.DocScan.Session.Create
             Assert.IsTrue(json.Contains("\"full_name\":\"John Doe\""));
             Assert.IsTrue(json.Contains("\"date_of_birth\":\"1988-11-02\""));
         }
+
+        [TestMethod]
+        public void ShouldBuildWithCompanyProfile()
+        {
+            CompanyProfile companyProfile = new CompanyProfileBuilder()
+                .WithCompanyName("Acme Ltd.")
+                .Build();
+
+            SessionSpecification sessionSpec =
+                new SessionSpecificationBuilder()
+                .WithCompanyProfile(companyProfile)
+                .Build();
+
+            Assert.AreEqual(companyProfile, sessionSpec.CompanyProfile);
+            Assert.AreEqual("Acme Ltd.", sessionSpec.CompanyProfile.CompanyName);
+        }
+
+        [TestMethod]
+        public void ShouldNotImplicitlySetAValueForCompanyProfile()
+        {
+            SessionSpecification sessionSpec =
+                new SessionSpecificationBuilder()
+                .Build();
+
+            Assert.IsNull(sessionSpec.CompanyProfile);
+        }
     }
 }

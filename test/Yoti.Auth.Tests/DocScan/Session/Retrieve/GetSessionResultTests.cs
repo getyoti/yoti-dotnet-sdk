@@ -483,5 +483,49 @@ namespace Yoti.Auth.Tests.DocScan.Session.Retrieve
 
             Assert.IsNotNull(result);
         }
+
+        [TestMethod]
+        public void ShouldParseOrganisationNameAndCompanyProfile()
+        {
+            string json = @"{
+                ""session_id"": ""3fa85f64-5717-4562-b3fc-2c963f66afa6"",
+                ""organisation_name"": ""The official Organisation Name from Hub"",
+                ""company_profile"": {
+                    ""company_name"": ""Acme Ltd.""
+                }
+            }";
+
+            GetSessionResult result = JsonConvert.DeserializeObject<GetSessionResult>(json);
+
+            Assert.AreEqual("The official Organisation Name from Hub", result.OrganisationName);
+            Assert.IsNotNull(result.CompanyProfile);
+            Assert.AreEqual("Acme Ltd.", result.CompanyProfile.CompanyName);
+        }
+
+        [TestMethod]
+        public void CompanyProfileShouldBeNullWhenNullInResponse()
+        {
+            string json = @"{
+                ""session_id"": ""3fa85f64-5717-4562-b3fc-2c963f66afa6"",
+                ""organisation_name"": ""The official Organisation Name from Hub"",
+                ""company_profile"": null
+            }";
+
+            GetSessionResult result = JsonConvert.DeserializeObject<GetSessionResult>(json);
+
+            Assert.AreEqual("The official Organisation Name from Hub", result.OrganisationName);
+            Assert.IsNull(result.CompanyProfile);
+        }
+
+        [TestMethod]
+        public void OrganisationNameAndCompanyProfileShouldBeNullWhenMissingFromResponse()
+        {
+            string json = @"{ ""session_id"": ""3fa85f64-5717-4562-b3fc-2c963f66afa6"" }";
+
+            GetSessionResult result = JsonConvert.DeserializeObject<GetSessionResult>(json);
+
+            Assert.IsNull(result.OrganisationName);
+            Assert.IsNull(result.CompanyProfile);
+        }
     }
 }

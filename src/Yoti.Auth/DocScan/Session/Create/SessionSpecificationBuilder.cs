@@ -23,6 +23,7 @@ namespace Yoti.Auth.DocScan.Session.Create
         private bool _createIdentityProfilePreview;
         private object _advancedIdentityProfileRequirements;
         private ResourceCreationContainer _resources;
+        private CompanyProfile _companyProfile;
 
         /// <summary>
         /// Sets the client session token TTL (time-to-live)
@@ -200,6 +201,18 @@ namespace Yoti.Auth.DocScan.Session.Create
         }
 
         /// <summary>
+        /// Sets the <see cref="CompanyProfile"/> for the session.
+        /// The company name is shown to the user, for example on the session PDFs.
+        /// </summary>
+        /// <param name="companyProfile">The <see cref="CompanyProfile"/> for the session</param>
+        /// <returns>the builder</returns>
+        public SessionSpecificationBuilder WithCompanyProfile(CompanyProfile companyProfile)
+        {
+            _companyProfile = companyProfile;
+            return this;
+        }
+
+        /// <summary>
         /// Builds the <see cref="SessionSpecification"/> based on the values supplied to the builder
         /// </summary>
         /// <returns>The built <see cref="SessionSpecification"/></returns>
@@ -220,7 +233,8 @@ namespace Yoti.Auth.DocScan.Session.Create
                 _subject,
                 _createIdentityProfilePreview,
                 _advancedIdentityProfileRequirements,
-                _resources
+                _resources,
+                _companyProfile
                 );
         }
     }
